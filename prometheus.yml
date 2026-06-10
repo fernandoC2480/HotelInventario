@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'hotel-api'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['api:80']
+    # Ignorar errores de scraping (no detiene la recolección)
+    scrape_timeout: 10s
+    metric_relabel_configs:
+      # Excluir métricas que tengan problemas de sufijo
+      - source_labels: [__name__]
+        regex: 'process_runtime_dotnet_gc_allocations_size_bytes_total'
+        action: drop

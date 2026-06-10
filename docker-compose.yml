@@ -1,0 +1,87 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: hotel-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: HotelCCapac2026!
+      MYSQL_DATABASE: hotel_inventario
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - hotel_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: HotelInventario.Api/Dockerfile
+    container_name: hotel-api
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__MySQLConnection=Server=mysql;Port=3306;Database=hotel_inventario;Uid=root;Pwd=HotelCCapac2026!;
+    ports:
+      - "8080:80"
+    networks:
+      - hotel_network
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: hotel-prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - hotel_network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: hotel-grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=Grafana2026!
+    ports:
+      - "3000:3000"
+    networks:
+      - hotel_network
+    depends_on:
+      - prometheus
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: hotel-n8n
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=N8N2026!
+    ports:
+      - "5678:5678"
+    networks:
+      - hotel_network
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: hotel-qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - hotel_network
+
+volumes:
+  mysql_data:
+  qdrant_data:
+
+networks:
+  hotel_network:
+    driver: bridge
